@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Lịch sử — Ôn nhanh</title>
+<style>
+  :root{
+    --bg:#f2f5f9;
+    --card:#ffffff;
+    --text:#111827;
+    --muted:#6b7280;
+    --border:#e5e7eb;
+    --accent:#2563eb;
+    --accent-soft:#eff6ff;
+    --ok:#15803d;
+    --ok-soft:#dcfce7;
+    --bad:#b91c1c;
+    --bad-soft:#fee2e2;
+    --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  }
+  html[data-theme="dark"]{
+    --bg:#0d1117;
+    --card:#161b22;
+    --text:#e6edf3;
+    --muted:#8b949e;
+    --border:#2a313c;
+    --accent:#58a6ff;
+    --accent-soft:#12233b;
+    --ok:#3fb950;
+    --ok-soft:#123020;
+    --bad:#f85149;
+    --bad-soft:#3a1416;
+    --shadow:0 1px 3px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100dvh;
+    line-height:1.55;
+    font-size:16px;
+    transition:background .25s ease,color .25s ease;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .app{
+    max-width:820px;
+    margin:0 auto;
+    padding:0 14px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- HEADER ---------- */
+  .hdr{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:var(--bg);
+    padding:10px 0 8px;
+  }
+  .hdr-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    font-size:14px;
+    font-weight:600;
+  }
+  .hdr-right{display:flex;align-items:center;gap:6px;}
+  .stat{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .stat.ok{color:var(--ok);}
+  .stat.bad{color:var(--bad);}
+  .icon-btn{
+    width:34px;height:34px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:var(--card);
+    color:var(--text);
+    display:grid;place-items:center;
+    font-size:15px;line-height:1;
+    cursor:pointer;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .icon-btn:hover{border-color:var(--accent);}
+  .icon-btn:active{transform:scale(.94);}
+  .icon-btn.on{background:var(--accent-soft);border-color:var(--accent);}
+
+  .progress{
+    height:5px;
+    border-radius:99px;
+    background:var(--border);
+    margin-top:8px;
+    overflow:hidden;
+  }
+  .progress-bar{
+    height:100%;
+    width:0;
+    background:var(--accent);
+    border-radius:99px;
+    transition:width .28s ease;
+  }
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:20px;
+    box-shadow:var(--shadow);
+    transition:background .25s,border-color .25s;
+  }
+  .qtext{
+    font-size:1.06rem;
+    font-weight:600;
+    line-height:1.5;
+    margin:0 0 16px;
+  }
+
+  /* ---------- OPTIONS ---------- */
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .opt{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    width:100%;
+    text-align:left;
+    padding:14px 16px;
+    border-radius:12px;
+    border:1.5px solid var(--border);
+    background:transparent;
+    color:var(--text);
+    font-family:inherit;
+    font-size:1rem;
+    line-height:1.45;
+    cursor:pointer;
+    user-select:none;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .opt:hover:not(.locked){border-color:var(--accent);background:var(--accent-soft);}
+  .opt:active:not(.locked){transform:scale(.99);}
+  .opt.locked{cursor:default;}
+  .letter{
+    flex:0 0 auto;
+    width:26px;height:26px;
+    border-radius:8px;
+    background:var(--border);
+    color:var(--muted);
+    display:grid;place-items:center;
+    font-size:.78rem;
+    font-weight:700;
+    transition:background .15s,color .15s;
+  }
+  .opt.correct{border-color:var(--ok);background:var(--ok-soft);}
+  .opt.correct .letter{background:var(--ok);color:#fff;}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-soft);}
+  .opt.wrong .letter{background:var(--bad);color:#fff;}
+
+  /* ---------- FEEDBACK ---------- */
+  .feedback{
+    display:none;
+    margin-top:16px;
+    border-radius:12px;
+    padding:12px 14px;
+    cursor:pointer;
+  }
+  .feedback.show{display:block;}
+  .feedback.good{background:var(--ok-soft);border:1px solid var(--ok);}
+  .feedback.bad{background:var(--bad-soft);border:1px solid var(--bad);}
+  .fb-title{font-weight:700;font-size:.95rem;}
+  .feedback.good .fb-title{color:var(--ok);}
+  .feedback.bad .fb-title{color:var(--bad);}
+  .fb-body{margin-top:6px;font-size:.9rem;opacity:.92;}
+  .fb-hint{margin-top:8px;font-size:.78rem;color:var(--muted);}
+
+  .hintbar{
+    margin-top:12px;
+    text-align:center;
+    font-size:.78rem;
+    color:var(--muted);
+  }
+  kbd{
+    background:var(--border);
+    border-radius:5px;
+    padding:1px 5px;
+    font-family:inherit;
+    font-size:.75rem;
+  }
+
+  /* ---------- RESULT ---------- */
+  .result{text-align:center;}
+  .res-title{font-size:1.05rem;font-weight:700;color:var(--muted);}
+  .res-score{font-size:3rem;font-weight:800;line-height:1.1;margin:6px 0;font-variant-numeric:tabular-nums;}
+  .res-score span{font-size:1.4rem;font-weight:600;color:var(--muted);}
+  .res-meta{color:var(--muted);font-size:.9rem;}
+  .res-actions{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+    margin-top:20px;
+  }
+  .btn{
+    padding:12px 20px;
+    border-radius:12px;
+    border:1.5px solid var(--border);
+    background:var(--card);
+    color:var(--text);
+    font-family:inherit;font-size:.95rem;font-weight:600;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.primary:hover{filter:brightness(1.08);}
+
+  .wrong-wrap{margin-top:24px;text-align:left;}
+  .wrong-title{
+    font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin-bottom:10px;
+  }
+  .wrong-item{
+    padding:12px 14px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    margin-bottom:10px;
+  }
+  .wq{font-weight:600;font-size:.92rem;}
+  .wa{margin-top:6px;color:var(--ok);font-size:.9rem;font-weight:600;}
+  .we{margin-top:4px;color:var(--muted);font-size:.84rem;}
+  .perfect{margin-top:18px;color:var(--ok);font-weight:600;}
+
+  @media (max-width:480px){
+    .app{padding:0 10px calc(28px + env(safe-area-inset-bottom));}
+    .card{padding:16px;border-radius:14px;}
+    .qtext{font-size:1rem;}
+    .opt{padding:12px 13px;font-size:.95rem;gap:10px;}
+    .hdr-row{font-size:13px;}
+    .icon-btn{width:32px;height:32px;}
+    .res-score{font-size:2.6rem;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-row">
+      <span class="stat" id="counter">Câu 1/37</span>
+      <div class="hdr-right">
+        <span class="stat ok" id="okCount">✓ 0</span>
+        <span class="stat bad" id="badCount">✗ 0</span>
+        <span class="stat" id="timeEl">0:00</span>
+        <button class="icon-btn on" id="autoBtn" title="Tự động chuyển câu khi đúng">⚡</button>
+        <button class="icon-btn" id="themeBtn" title="Chuyển chế độ sáng/tối">🌙</button>
+      </div>
+    </div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+  </header>
+
+  <main id="main"></main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============ DỮ LIỆU CÂU HỎI ============ */
+  const QUESTIONS = [
+    {q:"Một trong những nhiệm vụ dân tộc hàng đầu của các cuộc cách mạng tư sản thời kì cận đại là",
+     options:["đưa giai cấp công nhân và nhân dân lao động lên nắm chính quyền.",
+              "xóa bỏ triệt để chế độ bóc lột người và bất bình đẳng xã hội.",
+              "xóa bỏ tình trạng chia cắt phong kiến, thống nhất thị trường dân tộc.",
+              "thành lập các tổ chức liên minh kinh tế - quân sự quốc tế."],
+     a:2, ex:"Cách mạng tư sản có hai nhiệm vụ: dân tộc (thống nhất thị trường, hình thành quốc gia dân tộc) và dân chủ (xoá chế độ chuyên chế, xác lập dân chủ tư sản)."},
+
+    {q:"Cách mạng tháng Hai năm 1917 ở Nga đã lật đổ",
+     options:["chế độ quân chủ chuyên chế.","chế độ độc tài quân sự.","chính phủ tư sản lâm thời.","chính quyền Xô viết."],
+     a:0, ex:"Cách mạng tháng Hai lật đổ chế độ quân chủ chuyên chế Nga hoàng."},
+
+    {q:"Lãnh đạo cách mạng tháng Mười Nga năm 1917 là",
+     options:["Các Mác.","Ănghen.","Xtalin.","Lênin."],
+     a:3, ex:"Lênin và Đảng Bôn-sê-vích lãnh đạo Cách mạng tháng Mười."},
+
+    {q:"Năm 1924, Hiến pháp đầu tiên của Liên Xô đã",
+     options:["hoàn thành quá trình thành lập nhà nước Liên Xô.",
+              "kết thúc cuộc chiến tranh bảo vệ tổ quốc.",
+              "giải quyết yêu cầu hòa bình cho nhân dân.",
+              "giải quyết vấn đề ruộng đất cho nông dân."],
+     a:0, ex:"Hiến pháp năm 1924 đánh dấu việc hoàn thành quá trình thành lập Nhà nước Liên Xô."},
+
+    {q:"Nội dung nào sau đây là một trong những ý nghĩa về cuộc cải cách của vua Lê Thánh Tông ở thế kỉ XV?",
+     options:["Mở ra khả năng độc lập, tự chủ đầu tiên cho dân tộc ta.",
+              "Làm chuyển biến toàn bộ các hoạt động của quốc gia.",
+              "Tạo thế và lực cho ta đánh bại quân xâm lược Minh.",
+              "Tạo tiền đề cho cuộc chiến tranh xâm lược phương Bắc."],
+     a:1, ex:"Cải cách tác động đến chính trị, quân sự, kinh tế, văn hoá - giáo dục, làm chuyển biến toàn bộ hoạt động của quốc gia."},
+
+    {q:"Để tăng cường sức mạnh quân đội, trong cải cách của mình, vua Lê Thánh Tông đã",
+     options:["quy định chặt chẽ kỉ luật quân đội và huấn luyện, tập trận.",
+              "thải hồi những binh sĩ già yếu, bổ sung người khỏe mạnh.",
+              "tăng cường tuyển quân quy mô lớn, ồ ạt ở các địa phương.",
+              "chú trọng cải tiến vũ khí, phòng thủ những nơi hiểm yếu."],
+     a:0, ex:"Lê Thánh Tông chú trọng kỉ luật quân đội, huấn luyện và tập trận."},
+
+    {q:"Đến cuối thế kỷ XIX, hầu hết các quốc gia ở khu vực Đông Nam Á đều trở thành thuộc địa của thực dân phương Tây, ngoại trừ",
+     options:["Việt Nam.","In-đô-nê-xi-a.","Phi-li-pin.","Xiêm (Thái Lan)."],
+     a:3, ex:"Xiêm giữ được độc lập tương đối nhờ cải cách và chính sách ngoại giao mềm dẻo."},
+
+    {q:"Cuộc kháng chiến nào sau đây của nhân dân ta chống lại kẻ thù xâm lược đến từ phương Tây?",
+     options:["Kháng chiến chống quân Mông Cổ.","Kháng chiến chống thực dân Pháp.",
+              "Kháng chiến chống quân Thanh.","Kháng chiến chống quân Tống."],
+     a:1, ex:"Pháp là nước phương Tây; Mông Cổ, Thanh, Tống đến từ phương Bắc."},
+
+    {q:"Lãnh đạo cuộc kháng chiến của quân dân ta chống quân xâm lược Tống thế kỉ XI là",
+     options:["Lý Thường Kiệt.","Trần Hưng Đạo.","Lê Lợi.","Quang Trung."],
+     a:0, ex:"Lý Thường Kiệt lãnh đạo kháng chiến chống Tống (1075 - 1077)."},
+
+    {q:"Biện pháp phát hành tiền giấy (thông bảo hội sao) và hạn điền, hạn nô trong cải cách của Hồ Quý Ly nhằm mục đích chính là gì?",
+     options:["Phụ thuộc hoàn toàn vào nền kinh tế và tiền tệ của triều đại phương Bắc.",
+              "Xóa bỏ hoàn toàn chế độ quân chủ, lập nên nền kinh tế thị trường tự do.",
+              "Suy yếu kinh tế của thế lực quý tộc cũ, tập trung quyền lực vào tay chính quyền trung ương.",
+              "Khuyến khích quý tộc Trần tích trữ ruộng đất và nô tỳ với số lượng lớn."],
+     a:2, ex:"Hạn điền, hạn nô và tiền giấy làm suy yếu kinh tế quý tộc Trần, tăng cường quyền lực trung ương."},
+
+    {q:"Chiến tranh bảo vệ Tổ quốc của ta là cuộc chiến tranh chính nghĩa. Tính chất chính nghĩa của cuộc chiến tranh được thể hiện chủ yếu thông qua",
+     options:["hình thức chiến tranh.","lực lượng tham gia.","mục đích chiến tranh.","thành phần lãnh đạo."],
+     a:2, ex:"Tính chính nghĩa trước hết do mục đích: bảo vệ độc lập, chủ quyền."},
+
+    {q:"Lãnh đạo cuộc khởi nghĩa Lam Sơn là",
+     options:["Nguyễn Trãi.","Lê Lợi.","Lê Lai.","Đinh Liệt."],
+     a:1, ex:"Lê Lợi dựng cờ và lãnh đạo khởi nghĩa Lam Sơn."},
+
+    {q:"Cách mạng tháng Mười Nga năm 1917 đã",
+     options:["lật đổ được Chính phủ tư sản lâm thời.",
+              "lật đổ được chế độ quân chủ chuyên chế.",
+              "đưa nước Nga ra khỏi cuộc Chiến tranh thế giới.",
+              "giải phóng các dân tộc khỏi chế độ tư bản chủ nghĩa."],
+     a:0, ex:"Cách mạng tháng Mười lật đổ Chính phủ tư sản lâm thời. Chế độ quân chủ đã bị lật đổ từ Cách mạng tháng Hai."},
+
+    {q:"Một trong những nội dung cải cách về kinh tế - tài chính tiến bộ của Hồ Quý Ly và triều Hồ là",
+     options:["xóa bỏ hoàn toàn chế độ sở hữu ruộng đất của địa chủ phong kiến.",
+              "phát hành tiền giấy Thông bảo hội thực thay thế cho tiền đồng.",
+              "cho phép thương nhân nước ngoài tự do mở cảng buôn bán vật tư.",
+              "tịch thu toàn bộ ruộng đất của nhân dân chia cho quân sĩ."],
+     a:1, ex:"Triều Hồ phát hành tiền giấy thay tiền đồng (tên đúng là Thông bảo hội sao)."},
+
+    {q:"Cuộc khởi nghĩa của Bà Triệu (năm 248) đã chống lại ách đô hộ của triều đại phong kiến phương Bắc nào sau đây?",
+     options:["Nhà Hán.","Nhà Ngô.","Nhà Đường.","Nhà Minh."],
+     a:1, ex:"Năm 248, Bà Triệu khởi nghĩa chống nhà Ngô."},
+
+    {q:"Năm 1407, sau khi cuộc kháng chiến của nhà Hồ thất bại, nước ta rơi vào ách thống trị của triều đại phong kiến Trung Quốc nào sau đây?",
+     options:["Nhà Hán.","Nhà Đường.","Nhà Minh.","Nhà Tống."],
+     a:2, ex:"Kháng chiến của nhà Hồ thất bại, nước ta bị nhà Minh đô hộ (1407 - 1427)."},
+
+    {q:"Thắng lợi của phong trào Tây Sơn ở cuối thế kỷ XVIII có đóng góp to lớn nào sau đây đối với lịch sử dân tộc?",
+     options:["Xóa bỏ ranh giới chia cắt đất nước, bước đầu hoàn thành sự nghiệp thống nhất dân tộc.",
+              "Mở ra thời kỳ Bắc thuộc lần thứ hai trong lịch sử Việt Nam.",
+              "Chấm dứt hoàn toàn sự xâm lược của các nước thực dân phương Tây.",
+              "Đưa Việt Nam trở thành quốc gia phát triển nhất khu vực Đông Nam Á."],
+     a:0, ex:"Tây Sơn lật đổ các chính quyền Nguyễn, Trịnh, Lê, xoá bỏ sự chia cắt, đặt cơ sở thống nhất đất nước."},
+
+    {q:"Một trong những điểm giống nhau giữa khởi nghĩa Hai Bà Trưng năm 40 và khởi nghĩa Lý Bí năm 542 là",
+     options:["diễn ra qua hai giai đoạn khởi nghĩa và kháng chiến.",
+              "đều chống lại ách đô hộ của nhà Hán.",
+              "đều chống lại ách đô hộ của nhà Đường.",
+              "đều mở ra bước ngoặt mới trong lịch sử dân tộc."],
+     a:3, ex:"Hai cuộc khởi nghĩa đều mở ra bước ngoặt mới trong lịch sử dân tộc (Hai Bà Trưng chống nhà Hán, Lý Bí chống nhà Lương)."},
+
+    {q:"Phân chia ruộng công ở các làng xã cho quan lại từ tam phẩm trở xuống đến các tầng lớp nhân dân là nội dung chủ yếu của chính sách cải cách nào sau đây của vua Lê Thánh Tông?",
+     options:["Quân điền.","Hạn điền.","Hạn nô.","Lộc điền."],
+     a:0, ex:"Quân điền là chia ruộng công làng xã cho quan từ tam phẩm trở xuống và các tầng lớp nhân dân."},
+
+    {q:"Công cuộc cải cách của vua Lê Thánh Tông thế kỉ XV không được tiến hành trên lĩnh vực nào sau đây?",
+     options:["Hành chính.","Giáo dục.","Kinh tế.","Ngoại giao."],
+     a:3, ex:"Cải cách không tập trung vào lĩnh vực ngoại giao."},
+
+    {q:"“Coi trọng biên soạn quốc sử” là nội dung cải cách của vua Lê Thánh Tông trên lĩnh vực nào sau đây?",
+     options:["Quân đội.","Văn hóa.","Luật pháp.","Kinh tế."],
+     a:1, ex:"Biên soạn quốc sử thuộc lĩnh vực văn hoá."},
+
+    {q:"Trong nội dung cải cách, Hồ Quý Ly và vua Lê Thánh Tông đều",
+     options:["bãi bỏ nhiều cơ quan, chức quan cũ có nhiều quyền lực.",
+              "khuyến khích và đề cao sử dụng chữ Nôm trong thi cử.",
+              "hạn chế sở hữu ruộng đất quy mô lớn của quý tộc tôn thất.",
+              "tăng cường cơ chế giám sát, ràng buộc nhau giữa các cơ quan."],
+     a:2, ex:"Cả hai đều có biện pháp hạn chế ruộng đất tư quy mô lớn của quý tộc (Hồ: hạn điền; Lê Thánh Tông: lộc điền, quân điền)."},
+
+    {q:"Năm 1484, vua Lê Thánh Tông quyết định cho dựng bia ghi tên Tiến sĩ nhằm",
+     options:["tập trung quyền lực vào tay vua và triều đình trung ương.",
+              "đề cao Nho học và tôn vinh các bậc trí thức Nho học.",
+              "phát huy những phong tục tập quán tốt đẹp của dân tộc.",
+              "tăng cường sự ràng buộc lẫn nhau giữa các cơ quan."],
+     a:1, ex:"Dựng bia Tiến sĩ để tôn vinh người đỗ đạt, đề cao Nho học."},
+
+    {q:"Nguyên nhân chính dẫn đến tính chất đa dạng trong phong trào đấu tranh giành độc lập ở Đông Nam Á là do sự khác biệt về",
+     options:["vị trí địa lý và điều kiện tự nhiên giữa các vùng miền.",
+              "trình độ phát triển công nghệ thông tin và truyền thông.",
+              "bối cảnh lịch sử, chính sách cai trị của thực dân và lực lượng lãnh đạo.",
+              "số lượng dân số và quy mô diện tích của từng quốc gia."],
+     a:2, ex:"Sự đa dạng do bối cảnh lịch sử, chính sách cai trị của thực dân và lực lượng lãnh đạo ở mỗi nước."},
+
+    {q:"Đặc điểm nổi bật của tình hình nước Nga sau cách mạng tháng Hai năm 1917 là",
+     options:["hai chính quyền song song tồn tại.","nhân dân lên nắm chính quyền.",
+              "ba chính quyền tồn tại đồng thời.","giai cấp tư sản nắm chính quyền."],
+     a:0, ex:"Tồn tại song song Chính phủ tư sản lâm thời và các Xô viết đại biểu công nhân, nông dân, binh lính."},
+
+    {q:"Hạn chế lớn nhất trong chính sách cải cách của Hồ Quý Ly dẫn đến sự thất bại nhanh chóng khi kháng chiến chống Minh là",
+     options:["không chú trọng đến việc xây dựng hệ thống phòng thủ quân sự kiên cố.",
+              "các chính sách cải cách quá rập khuôn theo mô hình của phương Tây.",
+              "giai cấp phong kiến nhà Trần ủng hộ hoàn toàn quân xâm lược Minh.",
+              "chưa tranh thủ được sức mạnh đại đoàn kết toàn dân và không làm ấm lòng dân."],
+     a:3, ex:"Nhà Hồ không đoàn kết được toàn dân, mất lòng dân."},
+
+    {q:"Nhằm tăng cường sức mạnh quân sự để đối phó với cuộc xâm lược của nhà Minh cuối thế kỉ XIV, Hồ Quý Ly đã tiến hành",
+     options:["cải cách văn hoá, xã hội, giáo dục.","xây dựng toà thành Tây Đô kiên cố.",
+              "buộc vua Trần nhường ngôi cho mình.","ban hành chính sách hạn điền, hạn nô."],
+     a:1, ex:"Thành Tây Đô là công trình phòng thủ kiên cố. Hạn điền, hạn nô là biện pháp kinh tế - xã hội."},
+
+    {q:"Thành tựu nổi bật của công cuộc cải cách mở cửa ở Trung Quốc từ năm 1978 đến nay đã khẳng định",
+     options:["sức sống và tiềm năng phát triển của chủ nghĩa xã hội trong thực tiễn.",
+              "sự diệt vong hoàn toàn của nền kinh tế thị trường tư bản chủ nghĩa.",
+              "vai trò lãnh đạo tuyệt đối của giai cấp tư sản ở Châu Á.",
+              "sự thống trị duy nhất của mô hình kinh tế tập trung bao cấp."],
+     a:0, ex:"Thành tựu của Trung Quốc chứng tỏ sức sống và tiềm năng của chủ nghĩa xã hội."},
+
+    {q:"Nửa sau thế kỉ XIV, cuộc khởi nghĩa nông dân nào sau đây đã diễn ra chống lại nhà Trần?",
+     options:["Khởi nghĩa Ngô Bệ (Hải Dương).","Khởi nghĩa Phan Bá Vành (Thái Bình).",
+              "Khởi nghĩa Yên Thế (Bắc Giang).","Khởi nghĩa Lam Sơn (Thanh Hoá)."],
+     a:0, ex:"Ngô Bệ khởi nghĩa ở Hải Dương vào giữa thế kỉ XIV. Các cuộc khởi nghĩa còn lại thuộc thời sau."},
+
+    {q:"Năm 1400, Hồ Quý Ly buộc vua Trần nhường ngôi và lập ra triều đại",
+     options:["nhà Lê sơ.","nhà Nguyễn.","nhà Hồ.","nhà Lý."],
+     a:2, ex:"Năm 1400, Hồ Quý Ly lập ra nhà Hồ, đặt quốc hiệu Đại Ngu."},
+
+    {q:"Sau khi lên ngôi và lập ra nhà Hồ, Hồ Quý Ly đã tiếp tục",
+     options:["tổ chức kháng chiến chống quân Xiêm.","tổ chức kháng chiến chống quân Thanh.",
+              "mở rộng lãnh thổ về phía Nam.","tiến hành cuộc cải cách sâu rộng."],
+     a:3, ex:"Nhà Hồ tiếp tục công cuộc cải cách."},
+
+    {q:"Công cuộc cải cách của Hồ Quý Ly và triều đại nhà Hồ không bao gồm lĩnh vực nào sau đây?",
+     options:["Văn hoá - giáo dục.","Chính trị - quân sự.","Kinh tế - xã hội.","Thể thao - du lịch."],
+     a:3, ex:"Thể thao - du lịch không thuộc nội dung cải cách."},
+
+    {q:"Cuộc cải cách của Hồ Quý Ly tiến hành trong bối cảnh lịch sử nào sau đây?",
+     options:["Nước Đại Việt lâm vào khủng hoảng trầm trọng.",
+              "Nhà Trần đang trong giai đoạn phát triển thịnh đạt.",
+              "Giặc Tống sang xâm lược nước ta lần thứ nhất.",
+              "Chế độ phong kiến Việt Nam phát triển đỉnh cao."],
+     a:0, ex:"Cuối thế kỉ XIV, Đại Việt khủng hoảng trầm trọng."},
+
+    {q:"Về kinh tế - xã hội, nhằm hạn chế sự phát triển của chế độ sở hữu ruộng đất lớn trong các điền trang, thái ấp của quý tộc, Hồ Quý Ly đã",
+     options:["cho phát hành tiền giấy.","ban hành chính sách hạn điền.",
+              "cải cách chế độ giáo dục.","thống nhất đơn vị đo lường."],
+     a:1, ex:"Hạn điền giới hạn số ruộng tư được sở hữu."},
+
+    {q:"Mối quan hệ giữa tiền đề kinh tế và sự bùng nổ của các cuộc cách mạng tư sản thời kì cận đại thể hiện ở điểm nào sau đây?",
+     options:["Kinh tế hàng hóa phát triển mâu thuẫn gay gắt với chế độ phong kiến suy thoái.",
+              "Chế độ phong kiến tạo điều kiện thuận lợi tuyệt đối cho kinh tế tư bản chủ nghĩa.",
+              "Các cuộc phát kiến địa lý làm triệt tiêu hoàn toàn quan hệ sản xuất phong kiến.",
+              "Kinh tế nông nghiệp tự cung tự cấp trở thành động lực duy nhất của cách mạng."],
+     a:0, ex:"Kinh tế hàng hoá, tư bản chủ nghĩa phát triển nhưng bị chế độ phong kiến kìm hãm."},
+
+    {q:"Sự ra đời của Liên bang cộng hòa xã hội chủ nghĩa Xô Viết (1922) đã",
+     options:["giải phóng các dân tộc trên toàn thế giới.",
+              "liên kết phong trào công nhân các nước tư bản.",
+              "tạo sức mạnh tổng hợp để xây dựng đất nước.",
+              "đập tan âm mưu xâm lược của các nước đế quốc."],
+     a:2, ex:"Liên bang tạo sức mạnh tổng hợp để xây dựng và bảo vệ đất nước."},
+
+    {q:"Chiến tranh bảo vệ Tổ quốc có vai trò quan trọng",
+     options:["trong việc hình thành và nâng cao lòng tự hào dân tộc.",
+              "trong việc hình thành và phát triển truyền thống yêu nước.",
+              "đối với sự sinh tồn và phát triển của quốc gia, dân tộc.",
+              "khơi dậy và củng cố tinh thần đoàn kết, lòng tự hào dân tộc."],
+     a:2, ex:"Đây là vai trò bao quát nhất: quyết định sự sinh tồn và phát triển của quốc gia, dân tộc."}
+  ];
+
+  const LETTERS = ['A','B','C','D'];
+
+  /* ============ DOM ============ */
+  const mainEl     = document.getElementById('main');
+  const counterEl  = document.getElementById('counter');
+  const okEl       = document.getElementById('okCount');
+  const badEl      = document.getElementById('badCount');
+  const timeEl     = document.getElementById('timeEl');
+  const barEl      = document.getElementById('progressBar');
+  const themeBtn   = document.getElementById('themeBtn');
+  const autoBtn    = document.getElementById('autoBtn');
+
+  /* ============ STATE ============ */
+  let deck = [];
+  let idx = 0;
+  let correctCount = 0;
+  let wrongCount = 0;
+  let answered = false;
+  let wrongList = [];
+  let autoNext = true;
+  let startTime = 0;
+  let timerHandle = null;
+  let nextHandle = null;
+  let finished = false;
+
+  /* ============ HELPERS ============ */
+  function shuffle(a){
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => (
+      {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+  }
+
+  function reshuffleOptions(obj){
+    const pairs = obj.options.map((t,i) => ({t, c: i === obj.a}));
+    shuffle(pairs);
+    return {
+      q: obj.q,
+      options: pairs.map(p => p.t),
+      a: pairs.findIndex(p => p.c),
+      ex: obj.ex
+    };
+  }
+
+  function makeDeck(list){
+    return shuffle(list.map(reshuffleOptions));
+  }
+
+  function fmtTime(ms){
+    const s = Math.floor(ms / 1000);
+    const m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function updateStats(){
+    okEl.textContent  = '✓ ' + correctCount;
+    badEl.textContent = '✗ ' + wrongCount;
+  }
+
+  function startTimer(){
+    startTime = Date.now();
+    clearInterval(timerHandle);
+    timeEl.textContent = '0:00';
+    timerHandle = setInterval(() => {
+      timeEl.textContent = fmtTime(Date.now() - startTime);
+    }, 250);
+  }
+
+  /* ============ QUIZ FLOW ============ */
+  function startQuiz(list){
+    deck = makeDeck(list || QUESTIONS);
+    idx = 0;
+    correctCount = 0;
+    wrongCount = 0;
+    answered = false;
+    wrongList = [];
+    finished = false;
+    updateStats();
+    startTimer();
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    if(idx >= deck.length){ return showResult(); }
+
+    answered = false;
+    const item = deck[idx];
+
+    counterEl.textContent = 'Câu ' + (idx + 1) + '/' + deck.length;
+    barEl.style.width = (idx / deck.length * 100) + '%';
+
+    mainEl.innerHTML =
+      '<section class="card">' +
+        '<h1 class="qtext">' + esc(item.q) + '</h1>' +
+        '<div class="options" id="options">' +
+          item.options.map((o, i) =>
+            '<button class="opt" type="button" data-i="' + i + '">' +
+              '<span class="letter">' + LETTERS[i] + '</span>' +
+              '<span class="otext">' + esc(o) + '</span>' +
+            '</button>'
+          ).join('') +
+        '</div>' +
+        '<div class="feedback" id="feedback"></div>' +
+      '</section>' +
+      '<div class="hintbar">Nhấn <kbd>1</kbd>–<kbd>4</kbd> hoặc chạm để chọn · <kbd>Enter</kbd> để tiếp tục</div>';
+
+    mainEl.querySelectorAll('.opt').forEach(btn => {
+      btn.addEventListener('click', () => choose(+btn.dataset.i));
+    });
+
+    const fb = document.getElementById('feedback');
+    fb.addEventListener('click', () => { if(answered) next(); });
+  }
+
+  function choose(i){
+    if(answered || finished) return;
+    answered = true;
+
+    const item = deck[idx];
+    const opts = Array.from(mainEl.querySelectorAll('.opt'));
+
+    opts.forEach((el, k) => {
+      el.classList.add('locked');
+      if(k === item.a) el.classList.add('correct');
+    });
+
+    const isCorrect = (i === item.a);
+
+    if(isCorrect){
+      correctCount++;
+      opts[i].classList.add('chosen');
+    } else {
+      wrongCount++;
+      opts[i].classList.add('wrong');
+      wrongList.push(item);
+    }
+    updateStats();
+
+    const fb = document.getElementById('feedback');
+    fb.classList.add('show', isCorrect ? 'good' : 'bad');
+    fb.innerHTML =
+      '<div class="fb-title">' +
+        (isCorrect ? '✓ Chính xác' : '✗ Sai · Đáp án: ' + LETTERS[item.a]) +
+      '</div>' +
+      (item.ex ? '<div class="fb-body">' + esc(item.ex) + '</div>' : '') +
+      '<div class="fb-hint">' +
+        ((autoNext && isCorrect) ? 'Đang chuyển câu…' : 'Chạm / Enter để tiếp tục →') +
+      '</div>';
+
+    if(autoNext && isCorrect){
+      clearTimeout(nextHandle);
+      nextHandle = setTimeout(next, 850);
+    }
+  }
+
+  function next(){
+    if(!answered) return;
+    clearTimeout(nextHandle);
+    idx++;
+    if(idx >= deck.length) showResult();
+    else renderQuestion();
+  }
+
+  function showResult(){
+    finished = true;
+    clearInterval(timerHandle);
+
+    const total = deck.length;
+    const pct = total ? Math.round(correctCount / total * 100) : 0;
+    const elapsed = Date.now() - startTime;
+
+    counterEl.textContent = 'Kết quả';
+    barEl.style.width = '100%';
+
+    mainEl.innerHTML =
+      '<section class="card result">' +
+        '<div class="res-title">Hoàn thành!</div>' +
+        '<div class="res-score">' + correctCount + '<span>/' + total + '</span></div>' +
+        '<div class="res-meta">' + pct + '% chính xác · ' + fmtTime(elapsed) + '</div>' +
+        '<div class="res-actions">' +
+          '<button class="btn primary" id="againBtn">↻ Làm lại (đảo câu)</button>' +
+          (wrongList.length ? '<button class="btn" id="reviewBtn">Ôn ' + wrongList.length + ' câu sai</button>' : '') +
+        '</div>' +
+        (wrongList.length
+          ? '<div class="wrong-wrap">' +
+              '<div class="wrong-title">Câu sai</div>' +
+              wrongList.map((it, n) =>
+                '<div class="wrong-item">' +
+                  '<div class="wq">' + (n + 1) + '. ' + esc(it.q) + '</div>' +
+                  '<div class="wa">→ ' + esc(it.options[it.a]) + '</div>' +
+                  (it.ex ? '<div class="we">' + esc(it.ex) + '</div>' : '') +
+                '</div>'
+              ).join('') +
+            '</div>'
+          : '<div class="perfect">🎉 Tuyệt vời! Không có câu nào sai.</div>') +
+      '</section>';
+
+    document.getElementById('againBtn').addEventListener('click', () => startQuiz(QUESTIONS));
+
+    const rb = document.getElementById('reviewBtn');
+    if(rb) rb.addEventListener('click', () => startQuiz(wrongList.slice()));
+  }
+
+  /* ============ THEME ============ */
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('quiz-theme', t); } catch(e) {}
+    themeBtn.textContent = (t === 'dark') ? '☀️' : '🌙';
+    themeBtn.title = (t === 'dark') ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
+  }
+
+  (function initTheme(){
+    let t = 'light';
+    try {
+      t = localStorage.getItem('quiz-theme') ||
+          (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch(e) {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    setTheme(t);
+  })();
+
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ============ AUTO-NEXT TOGGLE ============ */
+  autoBtn.addEventListener('click', () => {
+    autoNext = !autoNext;
+    autoBtn.classList.toggle('on', autoNext);
+    autoBtn.textContent = autoNext ? '⚡' : '⏸';
+    autoBtn.title = autoNext ? 'Tự động chuyển câu: BẬT' : 'Tự động chuyển câu: TẮT';
+  });
+
+  /* ============ KEYBOARD ============ */
+  document.addEventListener('keydown', (e) => {
+    if(finished){
+      if(e.key === 'Enter'){ e.preventDefault(); startQuiz(QUESTIONS); }
+      return;
+    }
+
+    const k = e.key.toLowerCase();
+    const map = {'1':0,'2':1,'3':2,'4':3,'a':0,'b':1,'c':2,'d':3};
+
+    if(k in map){
+      e.preventDefault();
+      choose(map[k]);
+    } else if(k === 'enter' || k === ' '){
+      e.preventDefault();
+      if(answered) next();
+    }
+  });
+
+  /* ============ START ============ */
+  startQuiz(QUESTIONS);
+
+})();
+</script>
+</body>
+</html>
